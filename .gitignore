@@ -1,0 +1,9 @@
+# Cross-device sync safety (secrets & OS-specific deps)
+.env
+.env.*
+!.env.example
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

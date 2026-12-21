@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Print — Make space more particular.</title>
+  <meta name="description" content="33 unique 3D-printed studies, Blender/AI workflow roadmap, direct printer buying links, and market value benchmarks." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=7" />
+</head>
+<body id="top">
+  <!-- Header: ONLY "3D Print" -->
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">3D</span>
+        <span class="brand-word">3D Print</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#objects">Objects</a>
+        <a href="#method">Pipeline</a>
+        <a href="#hardware">Printers</a>
+        <a href="#calculator">Cost study</a>
+        <a href="#market">Market</a>
+      </nav>
+      <a href="#market" class="nav-cta">24 Builds ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Split — Clean Uploaded Image with Smooth Zoom-In / Zoom-Out -->
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 class="hero-title">
+            <span class="line"><span>Make space</span></span>
+            <span class="line"><span>more <em>particular.</em></span></span>
+          </h1>
+          <p class="hero-desc">
+            Thirty-three distinct 3D-printed studies spanning architectural decor, household objects, DIY tools, mechanical displays, casting moulds, and conceptual art.
+          </p>
+          <div class="hero-actions">
+            <a href="#objects" class="btn-dark">Explore objects ↗</a>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <img src="assets/images/hero-uploaded.jpg" alt="Sculptural white curved architectural wall grid" fetchpriority="high" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Professional Rotating Marquee -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span class="marquee-accent">Less mass. More meaning.</span><span class="marquee-sep"></span>
+        <span>Decor</span><span class="marquee-sep"></span>
+        <span>Household</span><span class="marquee-sep"></span>
+        <span>DIY Solutions</span><span class="marquee-sep"></span>
+        <span>Mechanical Toys</span><span class="marquee-sep"></span>
+        <span>Concrete Moulds</span><span class="marquee-sep"></span>
+        <span>Conceptual Art</span><span class="marquee-sep"></span>
+        <span class="marquee-accent">Less mass. More meaning.</span><span class="marquee-sep"></span>
+        <span>Decor</span><span class="marquee-sep"></span>
+        <span>Household</span><span class="marquee-sep"></span>
+        <span>DIY Solutions</span><span class="marquee-sep"></span>
+        <span>Mechanical Toys</span><span class="marquee-sep"></span>
+        <span>Concrete Moulds</span><span class="marquee-sep"></span>
+        <span>Conceptual Art</span><span class="marquee-sep"></span>
+      </div>
+    </div>
+
+    <!-- 01 / Object Library (33 Unique Products) -->
+    <section id="objects" class="section section--stone">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">01 / Object library</span>
+            <h2 class="section-title">Useful things, <em>made tangible.</em></h2>
+          </div>
+          <span id="library-count" class="section-count">33 / 33</span>
+        </div>
+
+        <div id="filter-tabs" class="filter-tabs" role="tablist" aria-label="Filter objects by category"></div>
+
+        <div class="library-split">
+          <div id="object-list" class="object-list" aria-label="Product catalog list"></div>
+          <aside id="detail-panel" class="detail-panel" aria-live="polite"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / Direct Keyword-Search Reference Library (8 curated 2x2 mosaic cards) -->
+    <section id="explore-links" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">02 / Model discovery</span>
+            <h2 class="section-title">Explore more <em>live catalogs.</em></h2>
+            <p class="section-lead">Direct keyword-search links across major 3D-printing repositories to browse fresh design ideas, surface textures, and commercial-safe licences.</p>
+          </div>
+        </div>
+        <div id="search-ref-grid" class="search-ref-grid"></div>
+      </div>
+    </section>
+
+    <!-- Continuous Seamless Image Filmstrip (Zero Gap · Hover Pause · Touchpad & Mouse Drag) -->
+    <div id="filmstrip-band" class="filmstrip-band" aria-label="Continuous 3D-printed object gallery strip">
+      <div id="filmstrip-track" class="filmstrip-track"></div>
+    </div>
+
+    <!-- 03 / Wireframe Production Pipeline + Curved Arrows + Single-Row AI & Live 10s Loop -->
+    <section id="method" class="section section--navy">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow--light">03 / Production pipeline</span>
+            <h2 class="section-title">From idea to <em>finished object.</em></h2>
+          </div>
+        </div>
+
+        <!-- 6 Large Wireframe Line-Art Stages connected by wavy dusty-rose arrows -->
+        <div class="wf-flow" aria-label="Six stage 3D printing workflow">
+          <div class="wf-node">
+            <svg class="wf-art" viewBox="0 0 112 92" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <polygon points="18,62 56,42 94,62 56,82" opacity="0.65"/>
+              <path d="M37,52 L75,72 M75,52 L37,72" opacity="0.35"/>
+              <circle cx="52" cy="40" r="19" stroke-width="1.4"/>
+              <circle cx="52" cy="40" r="13" opacity="0.35"/>
+              <line x1="66" y1="54" x2="82" y2="70" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span class="wf-label">01 Source</span>
+            <span class="wf-sub">Reference &amp; license</span>
+          </div>
+
+          <svg class="wf-arrow" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 14 C 9 4, 17 22, 26 11"/><path d="M22 9 L28 11 L25 17"/>
+          </svg>
+
+          <div class="wf-node">
+            <svg class="wf-art" viewBox="0 0 112 92" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
+              <ellipse cx="56" cy="18" rx="16" ry="5"/>
+              <path d="M40,18 C38,32 30,42 32,58 C34,72 44,78 56,78 C68,78 78,72 80,58 C82,42 74,32 72,18"/>
+              <ellipse cx="56" cy="34" rx="20" ry="6" opacity="0.5"/>
+              <ellipse cx="56" cy="52" rx="24" ry="7" opacity="0.5"/>
+              <ellipse cx="56" cy="68" rx="19" ry="5.5" opacity="0.45"/>
+              <path d="M56,13 L56,78 M46,16 C43,34 40,56 45,76 M66,16 C69,34 72,56 67,76" opacity="0.45"/>
+            </svg>
+            <span class="wf-label">02 Model</span>
+            <span class="wf-sub">Blender / Plasticity</span>
+          </div>
+
+          <svg class="wf-arrow" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 11 C 9 21, 17 3, 26 13"/><path d="M22 10 L28 13 L23 18"/>
+          </svg>
+
+          <div class="wf-node">
+            <svg class="wf-art" viewBox="0 0 112 92" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <polygon points="56,22 82,36 82,66 56,80 30,66 30,36"/>
+              <path d="M56,22 L56,52 L82,36 M56,52 L30,36" opacity="0.55"/>
+              <path d="M56,52 L56,80" stroke-dasharray="3 3" opacity="0.5"/>
+              <line x1="68" y1="16" x2="90" y2="38" stroke-width="1.6"/>
+              <path d="M68,16 L60,24 M74,22 L68,28 M84,32 L78,38" opacity="0.8"/>
+              <path d="M76,72 L83,79 L96,64" stroke="#e4b7c1" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span class="wf-label">03 Export &amp; Repair</span>
+            <span class="wf-sub">STL / Manifold check</span>
+          </div>
+
+          <svg class="wf-arrow" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 14 C 9 4, 17 22, 26 11"/><path d="M22 9 L28 11 L25 17"/>
+          </svg>
+
+          <div class="wf-node">
+            <svg class="wf-art" viewBox="0 0 112 92" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
+              <ellipse cx="56" cy="20" rx="15" ry="4.5"/>
+              <ellipse cx="56" cy="28" rx="19" ry="5.5"/>
+              <ellipse cx="56" cy="37" rx="22" ry="6"/>
+              <ellipse cx="56" cy="46" rx="24" ry="6.5"/>
+              <ellipse cx="56" cy="56" rx="23" ry="6"/>
+              <ellipse cx="56" cy="65" rx="20" ry="5.5"/>
+              <ellipse cx="56" cy="74" rx="15" ry="4.5"/>
+            </svg>
+            <span class="wf-label">04 Slice</span>
+            <span class="wf-sub">Bambu Studio / Orca</span>
+          </div>
+
+          <svg class="wf-arrow" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 11 C 9 21, 17 3, 26 13"/><path d="M22 10 L28 13 L23 18"/>
+          </svg>
+
+          <div class="wf-node">
+            <svg class="wf-art" viewBox="0 0 112 92" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <polygon points="18,64 56,48 94,64 56,82" opacity="0.65"/>
+              <rect x="46" y="18" width="20" height="18" rx="1"/>
+              <polygon points="50,36 62,36 56,48"/>
+              <path d="M18,24 L94,24" opacity="0.45"/>
+              <path d="M38,66 L74,66 M42,60 L70,60 M46,54 L66,54" stroke="#e4b7c1" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span class="wf-label">05 Print</span>
+            <span class="wf-sub">Bambu Lab / Creality</span>
+          </div>
+
+          <svg class="wf-arrow" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 14 C 9 4, 17 22, 26 11"/><path d="M22 9 L28 11 L25 17"/>
+          </svg>
+
+          <div class="wf-node">
+            <svg class="wf-art" viewBox="0 0 112 92" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+              <ellipse cx="56" cy="18" rx="16" ry="5"/>
+              <path d="M40,18 C38,32 30,42 32,58 C34,72 44,78 56,78 C68,78 78,72 80,58 C82,42 74,32 72,18"/>
+              <path d="M48,28 C44,44 42,60 47,74 M64,28 C68,44 70,60 65,74" opacity="0.45"/>
+              <path d="M84,22 L86,28 L92,30 L86,32 L84,38 L82,32 L76,30 L82,28 Z" stroke="#e4b7c1" stroke-width="1.1"/>
+              <path d="M26,28 L27.5,32 L31.5,33.5 L27.5,35 L26,39 L24.5,35 L20.5,33.5 L24.5,32 Z" stroke="#e4b7c1" stroke-width="1"/>
+            </svg>
+            <span class="wf-label">06 Finish</span>
+            <span class="wf-sub">Sand / Cast / Photo</span>
+          </div>
+        </div>
+
+        <!-- Single Horizontal Row: Meshy | Tripo3D | Hunyuan3D -->
+        <div class="pipeline-ai-row">
+          <div class="ai-slim-card">
+            <div class="ai-slim-top">
+              <svg class="ai-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 17V7l5.5 6L12 9.5 14.5 13 20 7v10"/></svg>
+              <h3>Meshy</h3>
+            </div>
+            <span class="ai-slim-meta">Free 100 cr · Pro $20/mo</span>
+            <span class="ai-slim-note">STL/3MF + built-in repair</span>
+            <a href="https://www.meshy.ai" target="_blank" rel="noopener noreferrer">Official site ↗</a>
+          </div>
+
+          <div class="ai-slim-card">
+            <div class="ai-slim-top">
+              <svg class="ai-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3L4 19h16L12 3z"/><path d="M12 3v16M4 19l8-7 8 7"/></svg>
+              <h3>Tripo3D</h3>
+            </div>
+            <span class="ai-slim-meta">Free 200 cr · Pro ~$20/mo</span>
+            <span class="ai-slim-note">Auto Fix + STL/3MF export</span>
+            <a href="https://www.tripo3d.ai" target="_blank" rel="noopener noreferrer">Official site ↗</a>
+          </div>
+
+          <div class="ai-slim-card">
+            <div class="ai-slim-top">
+              <svg class="ai-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7M12 8.5v7"/></svg>
+              <h3>Hunyuan3D</h3>
+            </div>
+            <span class="ai-slim-meta">Free ~20/day or local GPU</span>
+            <span class="ai-slim-note">OBJ/GLB · Blender cleanup</span>
+            <a href="https://github.com/Tencent/Hunyuan3D-2" target="_blank" rel="noopener noreferrer">GitHub repo ↗</a>
+          </div>
+        </div>
+
+        <!-- Dedicated Full-Size Media Row: Real-Time 3D Morphing Loop + Full Keep Making Video -->
+        <div class="pipeline-media-row">
+          <div class="canvas-loop-box" aria-label="Automated 10-second 3D pipeline morphing animation">
+            <canvas id="pipeline-3d-canvas"></canvas>
+            <div class="loop-bar"><div id="loop-progress-fill" class="loop-bar-fill"></div></div>
+            <div class="loop-meta">
+              <span id="loop-stage-name">01 · Source — Blueprint &amp; reference grid</span>
+              <span class="loop-dots" aria-hidden="true">
+                <span class="loop-dot is-active"></span>
+                <span class="loop-dot"></span>
+                <span class="loop-dot"></span>
+                <span class="loop-dot"></span>
+                <span class="loop-dot"></span>
+                <span class="loop-dot"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="video-box">
+            <iframe
+              class="video-frame"
+              src="https://www.youtube.com/embed/-OynHqYd_1I"
+              title="How to Blender To 3D Printer - The Basics (Keep Making / Maker Tales)"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+            <div class="video-meta">
+              <span><strong>Blender → 3D Printer Pipeline</strong> · Keep Making (11:35)</span>
+              <a href="https://www.youtube.com/watch?v=-OynHqYd_1I" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 / Printers & Materials (Moved BEFORE Quick Unit Check) -->
+    <section id="hardware" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">04 / Studio hardware</span>
+            <h2 class="section-title">Printers &amp; <em>materials.</em></h2>
+          </div>
+          <span class="tag tag--verified">Direct product links</span>
+        </div>
+
+        <div id="machine-grid" class="machine-grid"></div>
+
+        <div class="mat-table-wrap">
+          <table class="mat-table" aria-label="Filament and resin price guide">
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>BD price band</th>
+                <th>Best studio use</th>
+                <th>Signal</th>
+              </tr>
+            </thead>
+            <tbody id="mat-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 / Compact Cost Study (Quick Unit Check with Hourly Cost Explanation) -->
+    <section id="calculator" class="section section--stone">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">05 / Cost study</span>
+            <h2 class="section-title">Quick <em>unit check.</em></h2>
+            <p class="section-lead">Estimate lean per-unit print cost in BDT from material type, print duration, and batch quantity.</p>
+          </div>
+          <span class="section-count">Indicative / BDT</span>
+        </div>
+
+        <div class="calc-band">
+          <div class="calc-controls">
+            <div class="calc-field">
+              <label for="calc-mat">Material</label>
+              <select id="calc-mat"></select>
+            </div>
+            <div class="calc-field">
+              <label for="calc-hrs">Print hours</label>
+              <div class="range-wrap">
+                <input id="calc-hrs" type="range" min="1" max="20" step="1" value="6" />
+                <span id="calc-hrs-val" class="range-val">6 h</span>
+              </div>
+            </div>
+            <div class="calc-field">
+              <label>Quantity</label>
+              <div class="qty-control">
+                <button type="button" id="calc-qty-dec" class="qty-btn" aria-label="Decrease quantity">−</button>
+                <span id="calc-qty-val" class="qty-num">1</span>
+                <button type="button" id="calc-qty-inc" class="qty-btn" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+            <div id="calc-hourly-explain" class="calc-explain">
+              Hourly run rate: loading...
+            </div>
+            <p class="calc-note">
+              Lean basis: ৳9.5/kWh · 0.10 kW avg draw · ৳9/hr wear · 6% waste · ~28 g/hr est. (excludes CAD, VAT &amp; delivery).
+            </p>
+          </div>
+
+          <aside class="calc-card" aria-live="polite">
+            <div class="calc-card-top">
+              <span>Estimated total</span>
+              <span class="tag" style="background:rgba(248,246,240,0.12); color:#f3dfb9; border-color:rgba(243,223,185,0.28);">Working estimate</span>
+            </div>
+            <div id="calc-total" class="calc-total">৳0</div>
+            <div id="calc-rows" class="calc-rows"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 / Market Value & Future Outcome (24 Builds + Daraz BD) -->
+    <section id="market" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">06 / Market value &amp; future outcome</span>
+            <h2 class="section-title">What buyers <em>pay today.</em></h2>
+            <p class="section-lead">High-ticket enthusiast builds show long-term upside, while active Daraz BD listings reflect real local impulse pricing.</p>
+          </div>
+        </div>
+
+        <!-- Highlighted FIRST: 24 Builds Most-Viewed Supercar Trailer -->
+        <article class="featured-build">
+          <iframe
+            class="video-frame"
+            src="https://www.youtube.com/embed/4N6taYkIvag"
+            title="24Builds 1:8 Lamborghini Terzo Millennio SuperCar Assembly Trailer"
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+          <div class="featured-body">
+            <span class="tag tag--featured" style="align-self:flex-start;">Future outcome benchmark</span>
+            <h3 class="featured-title">24 Builds — 1:8 SuperCar Model</h3>
+            <span class="featured-price">High-ticket collectible tier (~€105–€180+ eq.)</span>
+            <p>
+              24 Builds’ most-viewed hypercar assembly trailer (3,492 pcs, remote control) shows how enthusiasts pay collector prices for mechanical display builds — a realistic long-term ceiling as studio assembly matures.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:0.85rem; align-items:center;">
+              <a class="detail-ref-link" href="https://24builds.com" target="_blank" rel="noopener noreferrer">24builds.com ↗</a>
+              <a class="detail-ref-link" href="https://www.youtube.com/watch?v=csv5RkjVWpQ" target="_blank" rel="noopener noreferrer">Porsche GT2 RS (1:20) ↗</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Minimal Daraz BD Cards (Image + Price + Direct Link ONLY) -->
+        <div class="local-market-label">Local market · Daraz BD</div>
+        <div id="daraz-grid" class="daraz-grid"></div>
+      </div>
+    </section>
+
+    <!-- Closing Crimson CTA -->
+    <section class="closing">
+      <div class="wrap">
+        <span class="brand-mark" style="margin-inline:auto; background:var(--canvas); color:var(--red);" aria-hidden="true">3D</span>
+        <h2>Make the next idea tangible.</h2>
+        <a href="#objects" class="btn-light">Explore objects ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>3D Print · 2026</span>
+      <span>Verified = Direct store listing · Estimate = Lean model</span>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js?v=7"></script>
+</body>
+</html>
