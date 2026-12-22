@@ -1,9 +1,10 @@
 # Project Handoff State
 
-- **Last Updated:** 2026-12-22 01:03 +06:00
+- **Last Updated:** 2026-12-22 19:18 +06:00
 - **Last Device:** Windows (Antigravity)
 - **Branch:** `main`
 - **Project:** `bd-3d-print-showcase` (`3D Print — Make space more particular.`)
+- **Public URL:** `https://virushasib.github.io/bd-3d-print-showcase/`
 
 ## Completed
 - Editorial 3D printing capability & product showcase (`index.html`, `styles.css?v=7`, `app.js?v=7`, zero build dependencies).
@@ -14,8 +15,8 @@
 - Velocity-sensitive smart scroll in `#objects` that returns to normal `1x` once `#explore-links` reaches the sticky header.
 - **`02 / Model discovery`**: 8 curated direct keyword-search link cards (`Shadow lamp`, `Lithophane lamp`, `Planter mold`, `Vase`, `Concrete lamp`, `KiMe kinetic sculpture`, `Wall art relief`, `Minimalist lamp`) with 2x2 mosaics/studio grids + exact **`KiMe` YouTube embed (`2nf4FGqopi4`)**.
 - Seamless zero-gap continuous horizontal **filmstrip carousel** (33 unique product photos, hover pause, touchpad `deltaX` scrub, mouse click-and-drag).
-- **`03 / Production pipeline`**: 6 large thin-stroke wireframe SVG stages with sub-labels and wavy dusty-rose arrows, single horizontal row of 3 slim AI tool cards (**`Meshy`**, **`Tripo3D`**, **`Hunyuan3D`**), and balanced 2-column media row:
-  - Left: Real-time 10s **3D morphing Canvas loop** (`01 Source -> 06 Finish`)
+- **`03 / Production pipeline`**: 6 large thin-stroke wireframe SVG stages with sub-labels and wavy dusty-rose arrows, clearly labelled **`AI 3D Model Generators · Optional concept base before Blender cleanup`** row (**`Meshy`**, **`Tripo3D`**, **`Hunyuan3D`**), and balanced 2-column media row:
+  - Left: Grounded true-perspective 10s **3D lit Blender → Slice → CoreXY 3D Print** `<canvas>` animation (`y=0` build grid, soft contact shadow, thick double-walled rimmed fluted vase, 40 dense slice layers, moving gantry nozzle, zero debug captions)
   - Right: Full-size **`Keep Making` (`-OynHqYd_1I`, `11:35`)** YouTube embed
 - **`04 / Studio hardware`**: 7 printers with unique official photos, tight verified price bands, and **direct product page URLs** (`BDTronics`, `PrototypeBD`, `Industrial 3D Solution`), plus materials price table.
 - **`05 / Cost study`**: Compact 3-control BDT lean estimator with live hourly cost explanation (`material + power + wear`).

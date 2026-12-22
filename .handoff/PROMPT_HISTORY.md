@@ -10,3 +10,7 @@
 5. Add desktop hover preview (`> 980px`), velocity-sensitive smart scroll in `#objects`, 2x2 search mosaics, seamless draggable filmstrip carousel, monochrome SVGs, swap sections 04/05 with hourly rate note, and update `24 Builds` + aesthetic Daraz cards.
 6. Generate 9 clean studio renders (5 isolated products + 4 `2x2` catalog grids), shorten search keywords, remove `±৳2,500` badge suffix, add `Local market · Daraz BD` label, and build compact wireframe `03 / Production pipeline` mockup.
 7. Restore full-size `Keep Making` (`-OynHqYd_1I`) YouTube video beside a richer real-time 10s 3D morphing `<canvas>` pipeline loop, embed exact `KiMe` video `2nf4FGqopi4` in Model discovery, and sync the project to a private GitHub repository via `pc-handoff` for Android (AntiGem).
+
+<!-- windows-session: 2026-12-22 19:18 -->
+8. Clearly label `Meshy`, `Tripo3D`, and `Hunyuan3D` as `AI 3D Model Generators`.
+9. Redesign the 10s Section 03 pipeline animation with true top-down perspective grounded flat on the `y=0` grid, contact shadow, thick filled double-walled fluted vase rim, dense slice layers, CoreXY enclosure with clear pill margin, and zero debug text; publish the repository publicly on GitHub Pages for direct sharing.

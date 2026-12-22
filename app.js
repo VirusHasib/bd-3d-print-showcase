@@ -1098,9 +1098,11 @@ function renderDaraz() {
   `).join('');
 }
 
-/* Real-time 3D Morphing Pipeline Visualizer (<canvas>, 10-second loop)
-   Continuously morphs a single object through:
-   01 Source -> 02 Model -> 03 Export & Repair -> 04 Slice -> 05 Print -> 06 Finish */
+/* Real-time True-Perspective 3D Pipeline Visualizer (<canvas>, 10s loop)
+   Camera looks DOWN at a grounded build plane (y = 0) with proper depth:
+   - Higher y moves UP on screen
+   - Farther back (+z) moves UP toward the horizon and shrinks smaller
+   3 Acts: 01 Blender -> 02 Upload & Slice -> 03 CoreXY 3D Print */
 function initPipelineCanvas() {
   const canvas = document.getElementById('pipeline-3d-canvas');
   if (!canvas) return;
@@ -1109,232 +1111,510 @@ function initPipelineCanvas() {
   const progressBar = document.getElementById('loop-progress-fill');
   const dots = [...document.querySelectorAll('.loop-dot')];
 
-  const STAGES = [
-    '01 · Source — Blueprint & reference grid',
-    '02 · Model — Extruding parametric wireframe mesh',
-    '03 · Export & Repair — Manifold scanline check',
-    '04 · Slice — Contour toolpath layers',
-    '05 · Print — Nozzle building layers upward',
-    '06 · Finish — Final smooth sculptural form',
+  const ACT_LABELS = [
+    '01 · Blender — Sculpted 3D vessel & .STL export',
+    '02 · Upload & Slice — Dense layers & toolpaths',
+    '03 · 3D Printing — CoreXY gantry building PLA layers',
   ];
 
-  // Resize DPR cleanly
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+  const easeInOut = (t) => {
+    t = clamp(t);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const norm3 = ([x, y, z]) => {
+    const l = Math.hypot(x, y, z) || 1;
+    return [x / l, y / l, z / l];
+  };
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross3 = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
   function resize() {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(300, Math.round(rect.width * dpr));
-    canvas.height = Math.max(180, Math.round(rect.height * dpr));
+    canvas.width = Math.max(480, Math.round(rect.width * dpr));
+    canvas.height = Math.max(270, Math.round(rect.height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resize();
   window.addEventListener('resize', resize);
 
-  // Fluted vase profile radius r(t) for t in [0,1] (bottom -> top)
-  const vaseRadius = (t, theta) => {
-    const base = 0.56 + 0.34 * Math.sin(t * Math.PI * 0.92) - 0.16 * Math.sin(t * Math.PI * 2.0);
-    const flute = 0.055 * Math.sin(theta * 10 + t * 2.1);
-    return base + flute;
-  };
-
-  // Isometric-ish perspective projection
-  const project = (x, y, z, yaw, pitch, cx, cy, scale) => {
+  // World coordinate system:
+  //   y = 0   is the flat build plate / floor grid
+  //   y = 2.0 is the top of the full vase
+  //   +z      goes AWAY from viewer toward the horizon
+  //   Camera is elevated above the plate looking down by angle `pitch` > 0
+  function project(x, y, z, yaw, pitch, cx, cy, scale) {
+    // Rotate around Y axis
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
     const x1 = x * cosY - z * sinY;
     const z1 = x * sinY + z * cosY;
-    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
-    const y2 = y * cosP - z1 * sinP;
-    const z2 = y * sinP + z1 * cosP;
-    const persp = 4.2 / (4.2 + z2);
-    return { x: cx + x1 * scale * persp, y: cy - y2 * scale * persp, z: z2, p: persp };
-  };
 
-  const DURATION = 10000; // 10s full seamless cycle
+    // Shift origin to vase mid-height (y=0.95) for balanced framing
+    const yc = y - 0.95;
+
+    // Looking down from above: far points (+z1) shift UP (+y2) and deeper (+z2)
+    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+    const y2 = yc * cosP + z1 * sinP;
+    const z2 = -yc * sinP + z1 * cosP;
+
+    const camDist = 5.4;
+    const depth = camDist + z2;
+    const persp = camDist / Math.max(0.8, depth);
+    return {
+      x: cx + x1 * scale * persp,
+      y: cy - y2 * scale * persp,
+      z: z2,
+      rx: x1, ry: y2, rz: z2,
+    };
+  }
+
+  // Outer fluted vase profile (bottom at y = 0, top at y = 2.0)
+  const VASE_H = 2.0;
+  function outerPoint(t, theta) {
+    const baseR = 0.50 + 0.27 * Math.sin(t * Math.PI * 0.92) - 0.13 * Math.sin(t * Math.PI * 2.05);
+    const flute = 0.052 * Math.cos(theta * 14 + t * 1.1);
+    const r = baseR + flute;
+    return [Math.cos(theta) * r, t * VASE_H, Math.sin(theta) * r];
+  }
+
+  function innerPoint(t, theta) {
+    const p = outerPoint(t, theta);
+    const wall = 0.80; // thick realistic wall rim
+    return [p[0] * wall, p[1], p[2] * wall];
+  }
+
+  const KEY_LIGHT = norm3([-0.55, 0.72, -0.58]);
+  const RIM_LIGHT = norm3([0.65, 0.35, 0.55]);
+
+  function drawGrid(cx, cy, scale, yaw, pitch, half = 1.45, divs = 8, stroke = 'rgba(248,246,240,0.10)') {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 0.85;
+    for (let i = 0; i <= divs; i++) {
+      const g = -half + (i / divs) * half * 2;
+      const a = project(g, 0, -half, yaw, pitch, cx, cy, scale);
+      const b = project(g, 0, half, yaw, pitch, cx, cy, scale);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+      const c = project(-half, 0, g, yaw, pitch, cx, cy, scale);
+      const d = project(half, 0, g, yaw, pitch, cx, cy, scale);
+      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+    }
+  }
+
+  function drawGroundShadow(cx, cy, scale, yaw, pitch) {
+    const c = project(0.08, 0.002, 0.06, yaw, pitch, cx, cy, scale);
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const th = (i / 32) * Math.PI * 2;
+      const sp = project(Math.cos(th) * 0.76 + 0.1, 0.002, Math.sin(th) * 0.76 + 0.08, yaw, pitch, cx, cy, scale);
+      if (i === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+    }
+    ctx.closePath();
+    const sg = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, scale * 0.85);
+    sg.addColorStop(0, 'rgba(5, 11, 20, 0.62)');
+    sg.addColorStop(1, 'rgba(5, 11, 20, 0)');
+    ctx.fillStyle = sg;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawThickVase({ cx, cy, scale, yaw, pitch, mode, buildT, sliceT = 0.5, glowTop = false }) {
+    const uSegs = 44;
+    const vSegs = mode === 'print' ? 40 : mode === 'slice' ? 40 : 28;
+    const maxRow = Math.max(1, Math.floor(clamp(buildT) * vSegs));
+    const topT = maxRow / vSegs;
+
+    // 1. Precompute outer mesh
+    const outer = [];
+    for (let v = 0; v <= maxRow; v++) {
+      const t = v / vSegs;
+      const row = [];
+      for (let u = 0; u < uSegs; u++) {
+        const th = (u / uSegs) * Math.PI * 2;
+        const p3 = outerPoint(t, th);
+        row.push({ p2: project(p3[0], p3[1], p3[2], yaw, pitch, cx, cy, scale), t });
+      }
+      outer.push(row);
+    }
+
+    // 2. Gather painter-sorted outer faces
+    const faces = [];
+    for (let v = 0; v < maxRow; v++) {
+      const midT = (v + 0.5) / vSegs;
+      for (let u = 0; u < uSegs; u++) {
+        const u2 = (u + 1) % uSegs;
+        const a = outer[v][u], b = outer[v][u2], c = outer[v + 1][u2], d = outer[v + 1][u];
+        const n = norm3(cross3(
+          sub3([d.p2.rx, d.p2.ry, d.p2.rz], [a.p2.rx, a.p2.ry, a.p2.rz]),
+          sub3([b.p2.rx, b.p2.ry, b.p2.rz], [a.p2.rx, a.p2.ry, a.p2.rz])
+        ));
+        if (n[2] > 0.22) continue;
+        const diff = clamp(dot3(n, KEY_LIGHT), 0, 1);
+        const rim = Math.pow(clamp(dot3(n, RIM_LIGHT), 0, 1), 2.2);
+        const spec = Math.pow(clamp(dot3(n, norm3([-0.35, 0.58, -0.73])), 0, 1), 16);
+        const avgZ = (a.p2.z + b.p2.z + c.p2.z + d.p2.z) * 0.25;
+        faces.push({ a, b, c, d, avgZ, diff, rim, spec, midT });
+      }
+    }
+    faces.sort((f1, f2) => f2.avgZ - f1.avgZ);
+
+    // 3. Draw solid thick bottom lip so vase rests firmly on grid y=0
+    const bot = outer[0];
+    ctx.beginPath();
+    bot.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.p2.x, pt.p2.y) : ctx.lineTo(pt.p2.x, pt.p2.y)));
+    ctx.closePath();
+    ctx.fillStyle = '#0c1626';
+    ctx.fill();
+
+    // 4. Draw shaded outer faces
+    for (const f of faces) {
+      let r, g, b, stroke = null, lw = 0.4;
+      if (mode === 'blender') {
+        const lit = 0.36 + 0.52 * f.diff + 0.22 * f.spec;
+        r = Math.round(138 + 102 * lit + 34 * f.rim);
+        g = Math.round(146 + 94 * lit + 22 * f.rim);
+        b = Math.round(162 + 86 * lit + 30 * f.rim);
+        stroke = f.midT > topT - 0.045 ? 'rgba(228,183,193,0.7)' : 'rgba(14,26,44,0.28)';
+        lw = f.midT > topT - 0.045 ? 0.75 : 0.42;
+      } else if (mode === 'slice') {
+        const isLaser = Math.abs(f.midT - sliceT) < 0.03;
+        const isSliced = f.midT <= sliceT;
+        if (isLaser) {
+          r = 240; g = 186; b = 198;
+          stroke = 'rgba(255,240,245,0.9)'; lw = 0.85;
+        } else if (isSliced) {
+          const band = (Math.floor(f.midT * vSegs) % 2 === 0) ? 1 : 0.88;
+          const lit = (0.36 + 0.56 * f.diff + 0.16 * f.spec) * band;
+          r = Math.round(154 + 94 * lit);
+          g = Math.round(150 + 94 * lit);
+          b = Math.round(146 + 94 * lit);
+          stroke = 'rgba(12,22,38,0.34)'; lw = 0.5;
+        } else {
+          const lit = 0.28 + 0.44 * f.diff;
+          r = Math.round(88 + 64 * lit);
+          g = Math.round(112 + 76 * lit);
+          b = Math.round(148 + 80 * lit);
+          stroke = 'rgba(248,246,240,0.14)'; lw = 0.35;
+        }
+      } else {
+        const isHot = glowTop && f.midT > topT - 0.038;
+        const band = (Math.floor(f.midT * vSegs) % 2 === 0) ? 1 : 0.92;
+        const lit = (0.36 + 0.56 * f.diff + 0.18 * f.spec) * band;
+        if (isHot) {
+          r = 248; g = 200; b = 178;
+          stroke = 'rgba(255,240,224,0.82)';
+        } else {
+          r = Math.round(168 + 80 * lit + 20 * f.rim);
+          g = Math.round(166 + 79 * lit + 15 * f.rim);
+          b = Math.round(160 + 78 * lit + 14 * f.rim);
+          stroke = 'rgba(24,32,46,0.22)';
+        }
+        lw = 0.4;
+      }
+
+      ctx.fillStyle = `rgb(${clamp(r,0,255)},${clamp(g,0,255)},${clamp(b,0,255)})`;
+      ctx.beginPath();
+      ctx.moveTo(f.a.p2.x, f.a.p2.y);
+      ctx.lineTo(f.b.p2.x, f.b.p2.y);
+      ctx.lineTo(f.c.p2.x, f.c.p2.y);
+      ctx.lineTo(f.d.p2.x, f.d.p2.y);
+      ctx.closePath();
+      ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    // 5. SOLID, FILLED, THICK-WALLED VASE TOP RIM & DEEP INTERIOR CAVITY
+    const topOut = outer[maxRow];
+    const topIn = [];
+    const deepIn = [];
+    const innerDepthT = Math.max(0, topT - 0.24);
+    for (let u = 0; u < uSegs; u++) {
+      const th = (u / uSegs) * Math.PI * 2;
+      const ip = innerPoint(topT, th);
+      const dp = innerPoint(innerDepthT, th);
+      topIn.push(project(ip[0], ip[1], ip[2], yaw, pitch, cx, cy, scale));
+      deepIn.push(project(dp[0], dp[1], dp[2], yaw, pitch, cx, cy, scale));
+    }
+
+    // Inner recessed dark cavity (gives true solid 3D opening!)
+    ctx.beginPath();
+    topIn.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+    ctx.closePath();
+    const ic = project(0, topT * VASE_H, 0, yaw, pitch, cx, cy, scale);
+    const cavityGrad = ctx.createRadialGradient(ic.x, ic.y + 4, 2, ic.x, ic.y, scale * 0.45);
+    if (glowTop && mode === 'print') {
+      cavityGrad.addColorStop(0, '#5a3f4a');
+      cavityGrad.addColorStop(1, '#261b26');
+    } else {
+      cavityGrad.addColorStop(0, '#101b2e');
+      cavityGrad.addColorStop(1, '#283850');
+    }
+    ctx.fillStyle = cavityGrad;
+    ctx.fill();
+
+    // Inner wall subtle shaded collar band
+    for (let u = 0; u < uSegs; u++) {
+      const u2 = (u + 1) % uSegs;
+      ctx.beginPath();
+      ctx.moveTo(topIn[u].x, topIn[u].y);
+      ctx.lineTo(topIn[u2].x, topIn[u2].y);
+      ctx.lineTo(deepIn[u2].x, deepIn[u2].y);
+      ctx.lineTo(deepIn[u].x, deepIn[u].y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(18, 30, 48, 0.72)';
+      ctx.fill();
+    }
+
+    // Solid thick top rim annulus (outer ring minus inner hole, evenodd fill!)
+    ctx.beginPath();
+    topOut.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.p2.x, pt.p2.y) : ctx.lineTo(pt.p2.x, pt.p2.y)));
+    ctx.closePath();
+    for (let u = uSegs - 1; u >= 0; u--) {
+      const pt = topIn[u];
+      if (u === uSegs - 1) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = glowTop && mode === 'print'
+      ? '#f3c497'
+      : mode === 'blender'
+        ? '#e4b7c1'
+        : '#eae6de';
+    ctx.fill('evenodd');
+    ctx.strokeStyle = glowTop && mode === 'print' ? 'rgba(255,244,230,0.9)' : 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+
+    // Clean top contour highlight
+    ctx.beginPath();
+    topOut.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.p2.x, pt.p2.y) : ctx.lineTo(pt.p2.x, pt.p2.y)));
+    ctx.closePath();
+    ctx.strokeStyle = mode === 'blender' ? '#f8f6f0' : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  }
+
+  function drawCoreXYBack(cx, cy, scale, yaw, pitch) {
+    const bx = 1.24, byBot = 0.0, byTop = 2.42;
+    const p = (x, y, z) => project(x, y, z, yaw, pitch, cx, cy, scale);
+    const bFL = p(-bx, byBot, -bx), bFR = p(bx, byBot, -bx), bBR = p(bx, byBot, bx), bBL = p(-bx, byBot, bx);
+    const tFL = p(-bx, byTop, -bx), tFR = p(bx, byTop, -bx), tBR = p(bx, byTop, bx), tBL = p(-bx, byTop, bx);
+
+    // Solid PEI build plate resting at y = 0
+    ctx.beginPath();
+    ctx.moveTo(bFL.x, bFL.y); ctx.lineTo(bFR.x, bFR.y); ctx.lineTo(bBR.x, bBR.y); ctx.lineTo(bBL.x, bBL.y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(32, 49, 72, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(228, 183, 193, 0.36)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    drawGrid(cx, cy, scale, yaw, pitch, bx * 0.92, 8, 'rgba(248,246,240,0.09)');
+    drawGroundShadow(cx, cy, scale, yaw, pitch);
+
+    // Back tinted glass wall
+    ctx.beginPath();
+    ctx.moveTo(bBL.x, bBL.y); ctx.lineTo(bBR.x, bBR.y); ctx.lineTo(tBR.x, tBR.y); ctx.lineTo(tBL.x, tBL.y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(248,246,240,0.03)';
+    ctx.fill();
+
+    // Back pillars
+    ctx.strokeStyle = 'rgba(248,246,240,0.28)';
+    ctx.lineWidth = 2.6;
+    [[bBL, tBL], [bBR, tBR], [tBL, tBR]].forEach(([a, b]) => {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+
+    return { p, bx, byBot, byTop, bFL, bFR, bBR, bBL, tFL, tFR, tBR, tBL };
+  }
+
+  function drawCoreXYFront(frame, cx, cy, scale, yaw, pitch, layerT, activePrint, tSec) {
+    const { p, bx, bFL, bFR, bBR, bBL, tFL, tFR, tBR, tBL } = frame;
+    const yGantry = activePrint ? (layerT * VASE_H + 0.28) : 2.24;
+    const rAng = tSec * 7.2;
+    const nr = activePrint ? (0.50 + 0.24 * Math.sin(layerT * Math.PI * 0.92)) : 0;
+    const nx = activePrint ? Math.cos(rAng) * nr * 0.88 : -0.78;
+    const nz = activePrint ? Math.sin(rAng) * nr * 0.88 : -0.58;
+    const tipY = activePrint ? (layerT * VASE_H) : (yGantry - 0.24);
+
+    // Moving gantry bar
+    const gL = p(-bx, yGantry, nz), gR = p(bx, yGantry, nz);
+    ctx.strokeStyle = 'rgba(248,246,240,0.58)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(gL.x, gL.y); ctx.lineTo(gR.x, gR.y); ctx.stroke();
+
+    const head = p(nx, yGantry, nz);
+    const tip = p(nx, tipY, nz);
+
+    roundRect(head.x - 12, head.y - 15, 24, 20, 2);
+    ctx.fillStyle = '#f8f6f0'; ctx.fill();
+    ctx.strokeStyle = '#0c1626'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#1d3557'; ctx.fillRect(head.x - 7, head.y - 9, 14, 4.5);
+
+    ctx.fillStyle = activePrint ? '#f3c497' : '#e4b7c1';
+    ctx.beginPath();
+    ctx.moveTo(head.x - 5, head.y + 5);
+    ctx.lineTo(head.x + 5, head.y + 5);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.closePath();
+    ctx.fill();
+
+    if (activePrint) {
+      const glow = ctx.createRadialGradient(tip.x, tip.y, 1, tip.x, tip.y, 16);
+      glow.addColorStop(0, 'rgba(255,250,240,0.96)');
+      glow.addColorStop(0.4, 'rgba(243,196,151,0.72)');
+      glow.addColorStop(1, 'rgba(228,183,193,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 16, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Front pillars & top rim (cleanly visible above vase)
+    ctx.strokeStyle = 'rgba(248,246,240,0.58)';
+    ctx.lineWidth = 2.8;
+    [[bFL, tFL], [bFR, tFR], [tFL, tFR], [tFL, tBL], [tFR, tBR]].forEach(([a, b]) => {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+
+    // Top LED bar
+    ctx.strokeStyle = activePrint ? '#f3c497' : '#e4b7c1';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tFL.x + (tFR.x - tFL.x) * 0.2, tFL.y + (tFR.y - tFL.y) * 0.2 + 3);
+    ctx.lineTo(tFL.x + (tFR.x - tFL.x) * 0.8, tFL.y + (tFR.y - tFL.y) * 0.8 + 3);
+    ctx.stroke();
+  }
+
+  const DURATION = 10000;
   const startTime = performance.now();
 
   function draw(now) {
     const w = canvas.getBoundingClientRect().width || 560;
     const h = canvas.getBoundingClientRect().height || 315;
     const elapsed = (now - startTime) % DURATION;
-    const u = elapsed / DURATION;           // 0..1
-    const stageFloat = u * 6;
-    const stageIdx = Math.min(5, Math.floor(stageFloat));
-    const localT = stageFloat - stageIdx;   // 0..1 within current stage
+    const u = elapsed / DURATION;
+    const tSec = elapsed / 1000;
+    const act = u < 0.33 ? 0 : u < 0.62 ? 1 : 2;
 
-    if (stageEl && stageEl.textContent !== STAGES[stageIdx]) {
-      stageEl.textContent = STAGES[stageIdx];
-    }
-    if (progressBar) {
-      progressBar.style.transform = `scaleX(${u.toFixed(4)})`;
-    }
-    dots.forEach((d, i) => d.classList.toggle('is-active', i === stageIdx));
+    if (stageEl && stageEl.textContent !== ACT_LABELS[act]) stageEl.textContent = ACT_LABELS[act];
+    if (progressBar) progressBar.style.transform = `scaleX(${u.toFixed(4)})`;
+    dots.forEach((d, i) => d.classList.toggle('is-active', i === act));
 
-    // Clear with deep architectural navy blueprint backdrop
-    ctx.fillStyle = '#11223b';
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 16, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+    bg.addColorStop(0, '#1c3354');
+    bg.addColorStop(1, '#0c1626');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle radial ambient glow
-    const grad = ctx.createRadialGradient(w * 0.5, h * 0.52, 10, w * 0.5, h * 0.52, Math.max(w, h) * 0.55);
-    grad.addColorStop(0, 'rgba(228, 183, 193, 0.12)');
-    grad.addColorStop(1, 'rgba(17, 34, 59, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    const cx = w * 0.5;
-    const cy = h * 0.56;
-    const scale = Math.min(w * 0.25, h * 0.37);
-    const yaw = (elapsed * 0.00085);
-    const pitch = 0.38 + Math.sin(elapsed * 0.0005) * 0.06;
-
-    // Draw build-plate isometric grid on every stage
-    ctx.lineWidth = 0.8;
-    for (let g = -2; g <= 2; g += 0.5) {
-      const a = project(g * 0.72, -1.0, -1.44, yaw, pitch, cx, cy, scale);
-      const b = project(g * 0.72, -1.0, 1.44, yaw, pitch, cx, cy, scale);
-      ctx.strokeStyle = 'rgba(248,246,240,0.08)';
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-
-      const c = project(-1.44, -1.0, g * 0.72, yaw, pitch, cx, cy, scale);
-      const d = project(1.44, -1.0, g * 0.72, yaw, pitch, cx, cy, scale);
-      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
-    }
-
-    const segs = 28;
-    const rings = 18;
-
-    // Helper: draw horizontal ring at t (0..1)
-    const drawRing = (t, stroke, lw = 1, dash = []) => {
-      ctx.setLineDash(dash);
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = lw;
-      ctx.beginPath();
-      for (let i = 0; i <= segs; i++) {
-        const th = (i / segs) * Math.PI * 2;
-        const r = vaseRadius(t, th);
-        const p = project(Math.cos(th) * r, -1.0 + t * 2.0, Math.sin(th) * r, yaw, pitch, cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
-    };
-
-    if (stageIdx === 0) {
-      // 01 Source: footprint blueprint + scanning target reticle
-      const scanAngle = localT * Math.PI * 2;
-      drawRing(0, 'rgba(228,183,193,0.9)', 1.6);
-      drawRing(0.02, 'rgba(248,246,240,0.3)', 1.0, [4, 4]);
-      const retR = 1.05;
-      const rx = Math.cos(scanAngle) * retR;
-      const rz = Math.sin(scanAngle) * retR;
-      const p1 = project(rx, -1.0, rz, yaw, pitch, cx, cy, scale);
-      const p2 = project(0, -1.0, 0, yaw, pitch, cx, cy, scale);
-      ctx.strokeStyle = 'rgba(228,183,193,0.55)';
-      ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-      ctx.fillStyle = '#e4b7c1';
-      ctx.beginPath(); ctx.arc(p1.x, p1.y, 4, 0, Math.PI * 2); ctx.fill();
-      // Rising ghost sketch lines
-      for (let i = 0; i < 12; i++) {
-        const th = (i / 12) * Math.PI * 2;
-        const r0 = vaseRadius(0, th);
-        const pb = project(Math.cos(th) * r0, -1.0, Math.sin(th) * r0, yaw, pitch, cx, cy, scale);
-        const pt = project(Math.cos(th) * r0, -1.0 + localT * 0.65, Math.sin(th) * r0, yaw, pitch, cx, cy, scale);
-        ctx.strokeStyle = 'rgba(248,246,240,0.28)';
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-    } else if (stageIdx === 1) {
-      // 02 Model: parametric wireframe extrudes smoothly upward
-      const maxT = Math.min(1, localT * 1.15);
-      for (let r = 0; r <= rings; r++) {
-        const t = r / rings;
-        if (t > maxT) break;
-        drawRing(t, `rgba(248,246,240,${(0.25 + 0.55 * (1 - Math.abs(t - maxT))).toFixed(2)})`, t === maxT ? 1.5 : 0.85);
-      }
-      for (let i = 0; i < 14; i++) {
-        const th = (i / 14) * Math.PI * 2;
-        ctx.strokeStyle = 'rgba(248,246,240,0.38)';
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        for (let r = 0; r <= rings; r++) {
-          const t = Math.min(maxT, r / rings);
-          const rad = vaseRadius(t, th);
-          const p = project(Math.cos(th) * rad, -1.0 + t * 2.0, Math.sin(th) * rad, yaw, pitch, cx, cy, scale);
-          if (r === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-        }
-        ctx.stroke();
-      }
-    } else if (stageIdx === 2) {
-      // 03 Export & Repair: wireframe mesh + manifold bounding box + vertical scanline
-      const scanT = localT;
-      for (let r = 0; r <= rings; r++) {
-        const t = r / rings;
-        const checked = t <= scanT;
-        drawRing(t, checked ? 'rgba(176,194,216,0.72)' : 'rgba(248,246,240,0.28)', checked ? 1.0 : 0.75, checked ? [] : [3, 3]);
-      }
-      // Bounding cube wireframe
-      const bx = 1.02, by = 1.05;
-      const corners = [
-        [-bx,-1,-bx],[bx,-1,-bx],[bx,-1,bx],[-bx,-1,bx],
-        [-bx,by,-bx],[bx,by,-bx],[bx,by,bx],[-bx,by,bx],
-      ].map(([x,y,z]) => project(x,y,z,yaw,pitch,cx,cy,scale));
-      const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-      ctx.strokeStyle = 'rgba(228,183,193,0.45)';
-      ctx.lineWidth = 0.9;
-      ctx.setLineDash([4, 3]);
-      edges.forEach(([i,j]) => {
-        ctx.beginPath(); ctx.moveTo(corners[i].x, corners[i].y); ctx.lineTo(corners[j].x, corners[j].y); ctx.stroke();
-      });
-      ctx.setLineDash([]);
-      // Glowing scanline ring
-      drawRing(scanT, '#e4b7c1', 2.4);
-    } else if (stageIdx === 3) {
-      // 04 Slice: crisp stacked contour rings highlight toolpath layers
-      const sliceCount = 24;
-      for (let r = 0; r <= sliceCount; r++) {
-        const t = r / sliceCount;
-        const active = Math.abs(t - localT) < 0.08;
-        drawRing(t, active ? '#e4b7c1' : 'rgba(248,246,240,0.6)', active ? 2.1 : 1.0);
-      }
-    } else if (stageIdx === 4) {
-      // 05 Print: builds solid luminous layers upward with animated nozzle
-      const builtT = Math.min(1, localT * 1.08);
-      const layers = 26;
-      for (let r = 0; r <= layers; r++) {
-        const t = r / layers;
-        if (t <= builtT) {
-          drawRing(t, t > builtT - 0.07 ? '#f3c6d0' : 'rgba(248,246,240,0.82)', t > builtT - 0.07 ? 2.0 : 1.35);
-        } else {
-          drawRing(t, 'rgba(248,246,240,0.12)', 0.65, [2, 4]);
-        }
-      }
-      // Animated print nozzle at current top ring
-      const nozTheta = localT * Math.PI * 10;
-      const nr = vaseRadius(builtT, nozTheta);
-      const tip = project(Math.cos(nozTheta) * nr, -1.0 + builtT * 2.0, Math.sin(nozTheta) * nr, yaw, pitch, cx, cy, scale);
-      ctx.strokeStyle = '#e4b7c1';
-      ctx.fillStyle = '#e4b7c1';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(tip.x - 8, tip.y - 20);
-      ctx.lineTo(tip.x + 8, tip.y - 20);
-      ctx.lineTo(tip.x, tip.y);
-      ctx.closePath();
+    // Clean top stage pills inside canvas
+    const pills = ['01  BLENDER', '02  SLICE', '03  3D PRINT'];
+    const pw = Math.min(106, w * 0.25);
+    const px0 = (w - (pw * 3 + 20)) / 2;
+    pills.forEach((txt, i) => {
+      const px = px0 + i * (pw + 10);
+      roundRect(px, 14, pw, 22, 2);
+      ctx.fillStyle = i === act ? 'rgba(228,183,193,0.18)' : 'rgba(248,246,240,0.03)';
       ctx.fill();
-      // Subtle molten dot
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(tip.x, tip.y, 2.8, 0, Math.PI * 2); ctx.fill();
-    } else {
-      // 06 Finish: clean gleaming sculptural vessel rotating smoothly
-      const layers = 30;
-      for (let r = 0; r <= layers; r++) {
-        const t = r / layers;
-        const alpha = 0.55 + 0.4 * Math.sin(t * Math.PI);
-        drawRing(t, `rgba(248,246,240,${alpha.toFixed(2)})`, 2.0);
+      ctx.strokeStyle = i === act ? '#e4b7c1' : i < act ? 'rgba(248,246,240,0.36)' : 'rgba(248,246,240,0.14)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.font = '500 9px "DM Mono", monospace';
+      ctx.fillStyle = i === act ? '#f8f6f0' : 'rgba(248,246,240,0.52)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, px + pw / 2, 25.5);
+    });
+
+    const scale = Math.min(w * 0.145, h * 0.25);
+    const cy = h * 0.59;
+    const pitch = 0.34; // Looking cleanly down from above!
+
+    if (act === 0) {
+      const t = u / 0.33;
+      const cx = w * 0.48;
+      const yaw = tSec * 0.65;
+
+      drawGrid(cx, cy, scale, yaw, pitch, 1.38, 8, 'rgba(248,246,240,0.10)');
+      drawGroundShadow(cx, cy, scale, yaw, pitch);
+      drawThickVase({ cx, cy, scale, yaw, pitch, mode: 'blender', buildT: easeOut(t * 1.15) });
+
+      if (t > 0.62) {
+        const ep = easeOut((t - 0.62) / 0.38);
+        const bx = cx + scale * 1.05 + ep * 32;
+        const by = cy - scale * 0.15;
+        ctx.save();
+        ctx.globalAlpha = ep;
+        roundRect(bx, by, 68, 25, 2);
+        ctx.fillStyle = '#e4b7c1'; ctx.fill();
+        ctx.font = '500 10px "DM Mono", monospace';
+        ctx.fillStyle = '#0c1626';
+        ctx.textAlign = 'center';
+        ctx.fillText('.STL ↗', bx + 34, by + 13);
+        ctx.restore();
       }
-      // Highlight sparkle dots
-      const sp = project(0.95, 0.72 + Math.sin(localT * Math.PI * 2) * 0.08, 0.2, yaw, pitch, cx, cy, scale);
-      ctx.fillStyle = '#e4b7c1';
-      ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2); ctx.fill();
+    } else if (act === 1) {
+      const t = (u - 0.33) / 0.29;
+      const cx = w * 0.42;
+      const yaw = 0.68 + tSec * 0.36;
+      const sliceT = easeInOut(clamp((t - 0.08) / 0.84));
+
+      drawGrid(cx, cy, scale, yaw, pitch, 1.4, 8, 'rgba(228,183,193,0.13)');
+      drawGroundShadow(cx, cy, scale, yaw, pitch);
+      drawThickVase({ cx, cy, scale, yaw, pitch, mode: 'slice', buildT: 1, sliceT });
+
+      const rx = cx + scale * 1.25;
+      const ry = cy - scale * 0.55;
+      if (rx + 114 < w) {
+        roundRect(rx, ry, 114, 72, 2);
+        ctx.fillStyle = 'rgba(12,22,38,0.88)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(228,183,193,0.38)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.textAlign = 'left';
+        ctx.font = '500 9.5px "DM Mono", monospace';
+        ctx.fillStyle = '#e4b7c1';
+        ctx.fillText(`SLICE  ${Math.round(sliceT * 100)}%`, rx + 10, ry + 18);
+        ctx.font = '400 8.8px "DM Mono", monospace';
+        ctx.fillStyle = 'rgba(248,246,240,0.84)';
+        ctx.fillText('LAYER  0.20 mm', rx + 10, ry + 36);
+        ctx.fillText('WEIGHT 145 g', rx + 10, ry + 50);
+        ctx.fillText('TIME   4h 30m', rx + 10, ry + 63);
+      }
+    } else {
+      const t = (u - 0.62) / 0.38;
+      const cx = w * 0.5;
+      const printScale = Math.min(w * 0.118, h * 0.20);
+      const pCy = h * 0.61;
+      const yaw = 0.58 + Math.sin(tSec * 0.5) * 0.08;
+      const pPitch = 0.30;
+      const layerT = clamp(t / 0.86);
+      const activePrint = layerT < 1;
+
+      const frame = drawCoreXYBack(cx, pCy, printScale, yaw, pPitch);
+      drawThickVase({ cx, cy: pCy, scale: printScale, yaw, pitch: pPitch, mode: 'print', buildT: Math.max(0.06, layerT), glowTop: activePrint });
+      drawCoreXYFront(frame, cx, pCy, printScale, yaw, pPitch, layerT, activePrint, tSec);
+
+      const pct = Math.round(layerT * 100);
+      ctx.font = '500 9.5px "DM Mono", monospace';
+      ctx.fillStyle = pct === 100 ? '#f3c497' : 'rgba(248,246,240,0.85)';
+      ctx.textAlign = 'center';
+      ctx.fillText(pct === 100 ? 'PRINT COMPLETE · 100%' : `PRINTING · ${pct}%`, cx, h * 0.915);
     }
 
     requestAnimationFrame(draw);
